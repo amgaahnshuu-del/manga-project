@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Enums
+enum Role {
+  USER
+  ADMIN
+}
+
+enum SubscriptionPlan {
+  FREE
+  PREMIUM
+}
+
+// Models
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String?
+  role      Role       @default(USER)
+  
+  subscription Subscription?
+  
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?  // For soft delete
+}
+
+model Subscription {
+  id        String     @id @default(cuid())
+  userId    String     @unique
+  plan      SubscriptionPlan @default(FREE)
+  
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?  // For soft delete
+}
+
+model Manga {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  author      String?
+  coverImage  String?
+  
+  chapters    Chapter[]
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?  // For soft delete
+}
+
+model Chapter {
+  id          String     @id @default(cuid())
+  mangaId     String
+  title       String
+  content     String?    // Can be JSON with multiple pages/images
+  orderIndex  Int
+  
+  manga       Manga      @relation(fields: [mangaId], references: [id], onDelete: Cascade)
+  
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?  // For soft delete
+  
+  @@index([mangaId])
+  @@unique([mangaId, orderIndex])
+}
